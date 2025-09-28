@@ -9,11 +9,15 @@ const filterStatus = document.getElementById("filter-status");
 const filterPriority = document.getElementById("filter-priority");
 const searchInput = document.getElementById("search-todo");
 const resetBtn = document.getElementById("reset-todo");
+const sortSelect = document.getElementById("sort-todo");
 
 // Array untuk menyimpan todo dengan timestamp untuk urutan
 let todos = JSON.parse(localStorage.getItem("todos")) || [];
 // Tambah timestamp jika belum ada
-todos = todos.map(todo => ({ ...todo, timestamp: todo.timestamp || Date.now() }));
+todos = todos.map((todo) => ({
+  ...todo,
+  timestamp: todo.timestamp || Date.now(),
+}));
 
 // State untuk undo/redo
 let undoStack = [];
@@ -47,13 +51,13 @@ function redo() {
 }
 
 // Keyboard shortcuts
-document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  
-  if (e.ctrlKey && e.key === 'z') {
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+
+  if (e.ctrlKey && e.key === "z") {
     e.preventDefault();
     undo();
-  } else if (e.ctrlKey && e.key === 'y') {
+  } else if (e.ctrlKey && e.key === "y") {
     e.preventDefault();
     redo();
   }
@@ -68,33 +72,75 @@ function saveTodos() {
 function renderTodos() {
   todoList.innerHTML = "";
 
-  let filtered = todos.filter(todo => {
-    if (filterStatus.value !== "all" && todo.status !== filterStatus.value) return false;
-    if (filterPriority.value !== "all" && todo.priority !== filterPriority.value) return false;
-    if (!todo.title.toLowerCase().includes(searchInput.value.toLowerCase())) return false;
+  let filtered = todos.filter((todo) => {
+    if (filterStatus.value !== "all" && todo.status !== filterStatus.value)
+      return false;
+    if (
+      filterPriority.value !== "all" &&
+      todo.priority !== filterPriority.value
+    )
+      return false;
+    if (!todo.title.toLowerCase().includes(searchInput.value.toLowerCase()))
+      return false;
     return true;
+  });
+
+  // Sorting logic
+  const [sortBy, sortOrder] = sortSelect.value.split("-");
+  filtered.sort((a, b) => {
+    switch (sortBy) {
+      case "timestamp":
+        return sortOrder === "asc"
+          ? a.timestamp - b.timestamp
+          : b.timestamp - a.timestamp;
+      case "date":
+        return sortOrder === "asc"
+          ? new Date(a.date) - new Date(b.date)
+          : new Date(b.date) - new Date(a.date);
+      case "priority":
+        const priorityValues = { high: 3, medium: 2, low: 1 };
+        return sortOrder === "asc"
+          ? priorityValues[a.priority] - priorityValues[b.priority]
+          : priorityValues[b.priority] - priorityValues[a.priority];
+      case "title":
+        return sortOrder === "asc"
+          ? a.title.localeCompare(b.title)
+          : b.title.localeCompare(a.title);
+      case "status":
+        return sortOrder === "asc"
+          ? (a.status === "completed") - (b.status === "completed")
+          : (b.status === "completed") - (a.status === "completed");
+      default:
+        return 0;
+    }
   });
 
   filtered.forEach((todo) => {
     const index = todos.indexOf(todo); // Get actual index in original array
     const li = document.createElement("li");
-    li.className = `todo-item ${todo.status === "completed" ? "completed" : ""}`;
-    li.setAttribute('data-id', index);
-    li.setAttribute('data-priority', todo.priority);
-    
+    li.className = `todo-item ${
+      todo.status === "completed" ? "completed" : ""
+    }`;
+    li.setAttribute("data-id", index);
+    li.setAttribute("data-priority", todo.priority);
+
     // Animasi untuk item baru
     if (todo.timestamp > Date.now() - 1000) {
-      li.style.animation = 'fadeIn 0.3s ease';
+      li.style.animation = "fadeIn 0.3s ease";
     }
     li.innerHTML = `
       <div class="todo-content">
-        <span>${todo.title} (${todo.priority}) ${todo.tags.length ? "[" + todo.tags.join(", ") + "]" : ""}</span>
-        <div class="todo-date">${todo.date || ''}</div>
+        <span>${todo.title} (${todo.priority}) ${
+      todo.tags.length ? "[" + todo.tags.join(", ") + "]" : ""
+    }</span>
+        <div class="todo-date">${todo.date || ""}</div>
       </div>
       <div class="actions">
         <button class="edit">Edit</button>
         <button class="delete">Hapus</button>
-        <button class="toggle">${todo.status === "completed" ? "Undo" : "Selesai"}</button>
+        <button class="toggle">${
+          todo.status === "completed" ? "Undo" : "Selesai"
+        }</button>
       </div>
     `;
 
@@ -111,7 +157,7 @@ function renderTodos() {
       const newTitle = prompt("Edit todo:", todo.title);
       if (newTitle && newTitle.trim()) {
         const trimmedTitle = newTitle.trim();
-        if (!todos.some(t => t.title === trimmedTitle && t !== todo)) {
+        if (!todos.some((t) => t.title === trimmedTitle && t !== todo)) {
           todo.title = trimmedTitle;
           saveTodos();
           renderTodos();
@@ -135,20 +181,22 @@ function renderTodos() {
   // Inisialisasi Sortable.js untuk drag & drop
   new Sortable(todoList, {
     animation: 150,
-    ghostClass: 'sortable-ghost',
-    chosenClass: 'sortable-chosen',
-    onEnd: function(evt) {
-      const fromIndex = parseInt(evt.item.getAttribute('data-id'));
-      const toIndex = parseInt(evt.item.nextSibling ? 
-                              evt.item.nextSibling.getAttribute('data-id') : 
-                              todos.length);
+    ghostClass: "sortable-ghost",
+    chosenClass: "sortable-chosen",
+    onEnd: function (evt) {
+      const fromIndex = parseInt(evt.item.getAttribute("data-id"));
+      const toIndex = parseInt(
+        evt.item.nextSibling
+          ? evt.item.nextSibling.getAttribute("data-id")
+          : todos.length
+      );
       const item = todos[fromIndex];
-      
+
       todos.splice(fromIndex, 1);
       todos.splice(toIndex > fromIndex ? toIndex - 1 : toIndex, 0, item);
       saveTodos();
       renderTodos();
-    }
+    },
   });
 
   updateStats();
@@ -157,18 +205,23 @@ function renderTodos() {
 // Validasi form
 function validateTodoForm() {
   let isValid = true;
-  
+
   // Reset validasi
-  todoInput.classList.remove('is-invalid');
-  dateInput.classList.remove('is-invalid');
+  todoInput.classList.remove("is-invalid");
+  dateInput.classList.remove("is-invalid");
 
   // Validasi judul
   if (!todoInput.value.trim()) {
-    todoInput.classList.add('is-invalid');
+    todoInput.classList.add("is-invalid");
     isValid = false;
-  } else if (todos.some(t => t.title.toLowerCase() === todoInput.value.trim().toLowerCase())) {
-    todoInput.classList.add('is-invalid');
-    todoInput.nextElementSibling.textContent = 'Todo dengan judul yang sama sudah ada!';
+  } else if (
+    todos.some(
+      (t) => t.title.toLowerCase() === todoInput.value.trim().toLowerCase()
+    )
+  ) {
+    todoInput.classList.add("is-invalid");
+    todoInput.nextElementSibling.textContent =
+      "Todo dengan judul yang sama sudah ada!";
     isValid = false;
   }
 
@@ -178,11 +231,11 @@ function validateTodoForm() {
   today.setHours(0, 0, 0, 0);
 
   if (!dateInput.value) {
-    dateInput.classList.add('is-invalid');
+    dateInput.classList.add("is-invalid");
     isValid = false;
   } else if (selectedDate < today) {
-    dateInput.classList.add('is-invalid');
-    dateInput.nextElementSibling.textContent = 'Tanggal tidak boleh lampau';
+    dateInput.classList.add("is-invalid");
+    dateInput.nextElementSibling.textContent = "Tanggal tidak boleh lampau";
     isValid = false;
   }
 
@@ -192,15 +245,20 @@ function validateTodoForm() {
 // Handler untuk input title (live validation)
 todoInput.oninput = () => {
   if (todoInput.value.trim()) {
-    if (todos.some(t => t.title.toLowerCase() === todoInput.value.trim().toLowerCase())) {
-      todoInput.classList.add('is-invalid');
-      todoInput.nextElementSibling.textContent = 'Todo dengan judul yang sama sudah ada!';
+    if (
+      todos.some(
+        (t) => t.title.toLowerCase() === todoInput.value.trim().toLowerCase()
+      )
+    ) {
+      todoInput.classList.add("is-invalid");
+      todoInput.nextElementSibling.textContent =
+        "Todo dengan judul yang sama sudah ada!";
     } else {
-      todoInput.classList.remove('is-invalid');
+      todoInput.classList.remove("is-invalid");
     }
   } else {
-    todoInput.classList.add('is-invalid');
-    todoInput.nextElementSibling.textContent = 'Judul todo tidak boleh kosong';
+    todoInput.classList.add("is-invalid");
+    todoInput.nextElementSibling.textContent = "Judul todo tidak boleh kosong";
   }
 };
 
@@ -211,31 +269,37 @@ dateInput.onchange = () => {
   today.setHours(0, 0, 0, 0);
 
   if (!dateInput.value) {
-    dateInput.classList.add('is-invalid');
-    dateInput.nextElementSibling.textContent = 'Tanggal tidak boleh kosong';
+    dateInput.classList.add("is-invalid");
+    dateInput.nextElementSibling.textContent = "Tanggal tidak boleh kosong";
   } else if (selectedDate < today) {
-    dateInput.classList.add('is-invalid');
-    dateInput.nextElementSibling.textContent = 'Tanggal tidak boleh lampau';
+    dateInput.classList.add("is-invalid");
+    dateInput.nextElementSibling.textContent = "Tanggal tidak boleh lampau";
   } else {
-    dateInput.classList.remove('is-invalid');
+    dateInput.classList.remove("is-invalid");
   }
 };
 
 // Set min date untuk input tanggal
-dateInput.min = new Date().toISOString().split('T')[0];
+dateInput.min = new Date().toISOString().split("T")[0];
+
+// Event listeners untuk filter, search, dan sorting
+filterStatus.addEventListener("change", renderTodos);
+filterPriority.addEventListener("change", renderTodos);
+searchInput.addEventListener("input", renderTodos);
+sortSelect.addEventListener("change", renderTodos);
 
 // Fungsi untuk toggle loading state
 function toggleLoading(isLoading) {
-  const buttonText = addBtn.querySelector('.button-text');
-  const loadingSpinner = addBtn.querySelector('.loading-spinner');
-  
+  const buttonText = addBtn.querySelector(".button-text");
+  const loadingSpinner = addBtn.querySelector(".loading-spinner");
+
   if (isLoading) {
-    buttonText.classList.add('d-none');
-    loadingSpinner.classList.remove('d-none');
+    buttonText.classList.add("d-none");
+    loadingSpinner.classList.remove("d-none");
     addBtn.disabled = true;
   } else {
-    buttonText.classList.remove('d-none');
-    loadingSpinner.classList.add('d-none');
+    buttonText.classList.remove("d-none");
+    loadingSpinner.classList.add("d-none");
     addBtn.disabled = false;
   }
 }
@@ -243,18 +307,19 @@ function toggleLoading(isLoading) {
 // Tambah todo
 todoForm.onsubmit = async (e) => {
   e.preventDefault();
-  
+
   if (!validateTodoForm()) return;
-  
+
   toggleLoading(true);
-  
+
   // Simulasi loading untuk UX yang lebih baik
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await new Promise((resolve) => setTimeout(resolve, 500));
   const title = todoInput.value.trim();
   const date = dateInput.value;
-  const tags = tagsInput.value.split(",")
-    .map(t => t.trim())
-    .filter(t => t)
+  const tags = tagsInput.value
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t)
     .filter((tag, index, self) => self.indexOf(tag) === index); // Remove duplicate tags
 
   // Validasi judul
@@ -265,7 +330,7 @@ todoForm.onsubmit = async (e) => {
   }
 
   // Validasi judul duplikat (case insensitive)
-  if (todos.some(t => t.title.toLowerCase() === title.toLowerCase())) {
+  if (todos.some((t) => t.title.toLowerCase() === title.toLowerCase())) {
     alert("Todo dengan judul yang sama sudah ada!");
     todoInput.focus();
     return;
@@ -277,46 +342,55 @@ todoForm.onsubmit = async (e) => {
     todos.push({
       title: todoInput.value.trim(),
       date: dateInput.value,
-      tags: tagsInput.value.split(',').map(t => t.trim()).filter(t => t),
+      tags: tagsInput.value
+        .split(",")
+        .map((t) => t.trim())
+        .filter((t) => t),
       priority: priorityInput.value,
       status: "pending",
       timestamp,
-      id: `todo-${timestamp}` // Unique ID untuk setiap todo
+      id: `todo-${timestamp}`, // Unique ID untuk setiap todo
     });
 
     saveTodos();
     renderTodos();
 
     // Notifikasi sukses
-    const toast = document.createElement('div');
-    toast.className = 'toast success';
-    toast.textContent = 'Todo berhasil ditambahkan!';
+    const toast = document.createElement("div");
+    toast.className = "toast success";
+    toast.textContent = "Todo berhasil ditambahkan!";
     document.body.appendChild(toast);
-    
+
     // Hapus toast setelah 3 detik
     setTimeout(() => {
       toast.remove();
     }, 3000);
   } catch (error) {
-    console.error('Error adding todo:', error);
-    alert('Terjadi kesalahan saat menambahkan todo. Silakan coba lagi.');
+    console.error("Error adding todo:", error);
+    alert("Terjadi kesalahan saat menambahkan todo. Silakan coba lagi.");
   } finally {
     toggleLoading(false);
   }
 
   // Reset form
   todoForm.reset();
-  todoInput.classList.remove('is-invalid');
-  dateInput.classList.remove('is-invalid');
+  todoInput.classList.remove("is-invalid");
+  dateInput.classList.remove("is-invalid");
   todoInput.focus(); // Focus kembali ke input judul
 };
 
 // Statistik
 function updateStats() {
   document.getElementById("total-todo").textContent = todos.length;
-  document.getElementById("completed-todo").textContent = todos.filter(t => t.status === "completed").length;
-  document.getElementById("pending-todo").textContent = todos.filter(t => t.status === "pending").length;
-  document.getElementById("total-tags").textContent = new Set(todos.flatMap(t => t.tags)).size;
+  document.getElementById("completed-todo").textContent = todos.filter(
+    (t) => t.status === "completed"
+  ).length;
+  document.getElementById("pending-todo").textContent = todos.filter(
+    (t) => t.status === "pending"
+  ).length;
+  document.getElementById("total-tags").textContent = new Set(
+    todos.flatMap((t) => t.tags)
+  ).size;
 }
 
 // Reset
