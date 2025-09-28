@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo List Modern</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="images/logo.png" />
+    <link rel="shortcut icon" type="image/png" href="images/logo.png" />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      href="vendor/bootstrap-5.3.7/package/dist/css/bootstrap.min.css"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="vendor/bootstrap-icons-1.13.1/font/bootstrap-icons.css"
+    />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <!-- SortableJS -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <!-- Bootstrap JS Bundle -->
+    <script
+      defer
+      src="vendor/bootstrap-5.3.7/package/dist/js/bootstrap.bundle.min.js"
+    ></script>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header mb-4">
+        <h1 class="text-center modern-title">
+          <span class="gradient-text">Todo</span>List
+          <div class="title-underline"></div>
+        </h1>
+      </div>
+
+      <!-- Input -->
+      <form id="todo-form" class="todo-input" novalidate>
+        <div class="input-group">
+          <label for="todo-title">Judul Todo*</label>
+          <input
+            type="text"
+            id="todo-title"
+            placeholder="Contoh: Mengerjakan Tugas PABWE"
+            required
+          />
+          <div class="invalid-feedback">Judul todo tidak boleh kosong</div>
+        </div>
+
+        <div class="input-group">
+          <label for="todo-date">Tanggal*</label>
+          <input type="date" id="todo-date" required />
+          <div class="invalid-feedback">
+            Tanggal tidak boleh kosong atau lampau
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="todo-tags">Tag (Opsional)</label>
+          <input type="text" id="todo-tags" placeholder="penting, kuliah" />
+          <div class="form-text">
+            Pisahkan dengan koma (misal: penting, kuliah)
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="todo-priority">Prioritas*</label>
+          <select id="todo-priority" required>
+            <option value="low">Prioritas Rendah</option>
+            <option value="medium" selected>Prioritas Sedang</option>
+            <option value="high">Prioritas Tinggi</option>
+          </select>
+        </div>
+
+        <div class="input-group submit-group">
+          <button type="submit" id="add-todo">
+            <span class="button-text">Tambah Todo</span>
+            <span class="loading-spinner d-none">
+              <i class="bi bi-arrow-clockwise"></i>
+            </span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Filter & Search -->
+      <div class="filters">
+        <select id="filter-status">
+          <option value="all">Semua Status</option>
+          <option value="completed">Selesai</option>
+          <option value="pending">Belum Selesai</option>
+        </select>
+
+        <select id="filter-priority">
+          <option value="all">Semua Prioritas</option>
+          <option value="low">Rendah</option>
+          <option value="medium">Sedang</option>
+          <option value="high">Tinggi</option>
+        </select>
+
+        <input type="text" id="search-todo" placeholder="Cari todo..." />
+      </div>
+
+      <!-- List -->
+      <ul id="todo-list" class="todo-list"></ul>
+
+      <!-- Statistik -->
+      <div class="stats">
+        <p>
+          Total Todo
+          <span id="total-todo">0</span>
+        </p>
+        <p>
+          Selesai
+          <span id="completed-todo" class="completed-count">0</span>
+        </p>
+        <p>
+          Belum Selesai
+          <span id="pending-todo" class="pending-count">0</span>
+        </p>
+        <p>
+          Total Tag
+          <span id="total-tags" class="tag-count">0</span>
+        </p>
+      </div>
+
+      <button class="reset-btn" id="reset-todo">
+        <i class="bi bi-trash"></i>
+        Reset Semua
+      </button>
+
+      <footer class="app-footer">
+        <p>Daniel Tulus Simamora - 11S23029</p>
+      </footer>
+    </div>
+
+    <script src="js/script.js"></script>
+  </body>
+</html>
